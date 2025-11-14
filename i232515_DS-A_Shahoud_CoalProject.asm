@@ -102,3 +102,123 @@ RANK_MSG BYTE ". ", 0
 SCORE_SEPARATOR BYTE " - ", 0
 EMPTY_SLOT_MSG BYTE "(empty)", 0
 
+; ============ PHASE 2 VARIABLES ============
+; Color constants
+COLOR_WHITE_ON_BLACK = 15
+COLOR_RED_ON_BLACK = 12
+COLOR_GREEN_ON_BLACK = 10
+COLOR_YELLOW_ON_BLACK = 14
+COLOR_BLUE_ON_BLACK = 9
+COLOR_GRAY_ON_BLACK = 8
+
+; Board variables
+g_BoardMatrix BYTE 400 DUP(?)  ; 20x20 board matrix
+g_TaxiPosX DWORD 0
+g_TaxiPosY DWORD 0
+
+; ============ PHASE 3 VARIABLES ============
+; Loop Control
+g_FrameCounter DWORD 0
+GAME_CYCLE_DELAY EQU 50
+
+; Movement
+g_DeltaX SBYTE 0
+g_DeltaY SBYTE 0
+g_TaxiSpeed DWORD 3  ; Movement frequency (lower = faster)
+
+; Game State
+g_GamePaused BYTE 0  ; 0=running, 1=paused
+g_GameMode DWORD 1   ; 1=Career, 2=Time, 3=Endless
+g_TimeRemaining DWORD 60000 ; ms remaining for Time Mode
+g_TargetPassengers DWORD 5  ; Passengers to deliver for Career Mode
+g_LastTick DWORD 0   ; For timing
+
+; Mode Messages
+MODE_TITLE BYTE "=== SELECT GAME MODE ===", 13, 10, 13, 10
+          BYTE "1. Career Mode (Deliver 5 passengers)", 13, 10
+          BYTE "2. Time Mode (60 seconds challenge)", 13, 10
+          BYTE "3. Endless Mode (Play until you quit)", 13, 10, 13, 10, 0
+MODE_PROMPT BYTE "Choose mode (1-3): ", 0
+CAREER_MSG BYTE "Career Mode: ", 0
+TIME_MSG BYTE "Time Mode: ", 0
+ENDLESS_MSG BYTE "Endless Mode", 0
+TIME_LEFT_MSG BYTE " Time: ", 0
+TARGET_MSG BYTE " Target: ", 0
+GAME_OVER_MSG BYTE "GAME OVER!", 0
+LEVEL_COMPLETE_MSG BYTE "| LEVEL COMPLETE! |", 0
+BORDER_LINE BYTE "+-----------------+", 0
+TIME_UP_MSG BYTE "|    TIME'S UP!   |", 0
+
+; ============ PHASE 4 VARIABLES ============
+; Entity structures
+NPCCar STRUCT
+    posX BYTE ?
+    posY BYTE ?
+    direction SBYTE ?  ; 0=right, 1=down, 2=left, 3=up
+    speed BYTE ?
+NPCCar ENDS
+
+Passenger STRUCT
+    posX BYTE ?
+    posY BYTE ?
+    destX BYTE ?
+    destY BYTE ?
+    state BYTE ?  ; 0=waiting, 1=picked up, 2=delivered
+Passenger ENDS
+
+; Entity arrays
+g_NPCCarArray NPCCar 5 DUP(<>)
+g_PassengerArray Passenger 5 DUP(<>)
+
+; Game scoring
+g_Score DWORD 0
+g_PassengerInTaxi BYTE 0  ; Index of passenger in taxi (255=none)
+g_PassengersDelivered DWORD 0  ; Count for speed increase
+
+; ASCII characters
+BUILDING_CHAR BYTE '#'  ; Hash for buildings
+ROAD_CHAR BYTE '.'      ; Dot for roads
+TAXI_CHAR BYTE '@'
+OBSTACLE_CHAR BYTE 'X'
+BORDER_CHAR BYTE 196    ; Horizontal line ?
+PASSENGER_CHAR BYTE 'P'
+DESTINATION_CHAR BYTE 'D'
+NPC_CAR_CHAR BYTE 'C'
+BONUS_CHAR BYTE 'B'
+
+; Color constants for board
+COLOR_BUILDING = 8    ; Gray
+COLOR_ROAD = 15       ; White
+COLOR_TAXI = 14       ; Yellow
+COLOR_OBSTACLE = 12   ; Red
+COLOR_BORDER = 15     ; White
+COLOR_PASSENGER = 10  ; Green
+COLOR_DESTINATION = 11 ; Cyan
+COLOR_NPC_CAR = 13    ; Magenta
+COLOR_BONUS = 14      ; Yellow
+
+; For connectivity check
+g_Visited BYTE 400 DUP(0)
+
+; Logo Strings
+LOGO_LINE1 BYTE "  _____           _       _                      ", 13, 10, 0
+LOGO_LINE2 BYTE " |  __ \         | |     | |                     ", 13, 10, 0
+LOGO_LINE3 BYTE " | |__) |   _ ___| |__   | |__   ___  _   _ _ __ ", 13, 10, 0
+LOGO_LINE4 BYTE " |  _  / | | / __| '_ \  | '_ \ / _ \| | | | '__|", 13, 10, 0
+LOGO_LINE5 BYTE " | | \ \ |_| \__ \ | | | | | | | (_) | |_| | |   ", 13, 10, 0
+LOGO_LINE6 BYTE " |_|  \_\__,_|___/_| |_| |_| |_|\___/ \__,_|_|   ", 13, 10, 0
+LOGO_LINE7 BYTE "                                                 ", 13, 10, 0
+LOGO_LINE8 BYTE "                                                 ", 13, 10, 0
+
+; Game Ended ASCII Art
+GAME_ENDED_LINE1 BYTE "   _____                                       _          _  ", 13, 10, 0
+GAME_ENDED_LINE2 BYTE "  / ____|                                     | |        | | ", 13, 10, 0
+GAME_ENDED_LINE3 BYTE " | |  __  __ _ _ __ ___   ___    ___ _ __   __| | ___  __| | ", 13, 10, 0
+GAME_ENDED_LINE4 BYTE " | | |_ |/ _` | '_ ` _ \ / _ \  / _ \ '_ \ / _` |/ _ \/ _` | ", 13, 10, 0
+GAME_ENDED_LINE5 BYTE " | |__| | (_| | | | | | |  __/ |  __/ | | | (_| |  __/ (_| | ", 13, 10, 0
+GAME_ENDED_LINE6 BYTE "  \_____|\__,_|_| |_| |_|\___|  \___|_| |_|\__,_|\___|\__,_| ", 13, 10, 0
+GAME_ENDED_LINE7 BYTE "                                                             ", 13, 10, 0
+GAME_ENDED_LINE8 BYTE "                                                             ", 13, 10, 0
+
+.code
+
