@@ -222,3 +222,99 @@ GAME_ENDED_LINE8 BYTE "                                                         
 
 .code
 
+; =============================================
+; PHASE 2 PROCEDURES
+; =============================================
+
+; 2.1 Procedure: DrawCharAt
+DrawCharAt PROC,
+    X:DWORD, Y:DWORD, Character:BYTE, Color:DWORD
+    
+    ; Check bounds
+    cmp X, 80
+    jge exit_proc
+    cmp Y, 25
+    jge exit_proc
+    
+    ; Set color and position
+    mov eax, Color
+    call SetTextColor
+    
+    mov dh, BYTE PTR Y
+    mov dl, BYTE PTR X
+    call Gotoxy
+    
+    ; Draw character
+    mov al, Character
+    call WriteChar
+    
+exit_proc:
+    ret
+DrawCharAt ENDP
+
+; Helper: Clear visited array
+ClearVisited PROC
+    mov ecx, 400
+    mov edi, OFFSET g_Visited
+    mov al, 0
+    rep stosb
+    ret
+ClearVisited ENDP
+
+; Helper: Count total road tiles
+CountTotalRoads PROC
+    mov ecx, 400
+    mov esi, OFFSET g_BoardMatrix
+    mov eax, 0
+count_roads:
+    cmp BYTE PTR [esi], 0
+    jne not_road
+    inc eax
+not_road:
+    inc esi
+    loop count_roads
+    ret
+CountTotalRoads ENDP
+
+; Flood-fill connectivity check from (0,0)
+CheckConnectivity PROC
+    LOCAL visitedCount:DWORD
+    
+    ; Clear visited array
+    call ClearVisited
+    
+    ; Start flood fill from (0,0)
+    mov eax, 0  ; x=0
+    mov ebx, 0  ; y=0
+    call FloodFill
+    
+    ; Count visited roads
+    mov ecx, 400
+    mov esi, OFFSET g_Visited
+    mov eax, 0
+count_visited:
+    cmp BYTE PTR [esi], 1
+    jne not_visited
+    inc eax
+not_visited:
+    inc esi
+    loop count_visited
+    
+    mov visitedCount, eax
+    
+    ; Count total roads
+    call CountTotalRoads
+    
+    ; Check if most roads are reachable (allow some isolated areas)
+    mov ebx, eax
+    shr ebx, 2    ; 25% of total roads
+    add ebx, visitedCount
+    cmp ebx, eax
+    jge connected
+    mov eax, 0
+    jmp done
+connected:
+    mov eax, 1
+done:
+    ret
+CheckConnectivity ENDP
