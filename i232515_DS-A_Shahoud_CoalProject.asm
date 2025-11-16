@@ -318,3 +318,93 @@ connected:
 done:
     ret
 CheckConnectivity ENDP
+
+; Flood fill helper procedure
+FloodFill PROC
+    ; Input: eax=x, ebx=y
+    ; Check bounds
+    cmp eax, 20
+    jge flood_exit
+    cmp ebx, 20
+    jge flood_exit
+    cmp eax, 0
+    jl flood_exit
+    cmp ebx, 0
+    jl flood_exit
+    
+    ; Calculate index: y * 20 + x
+    push eax
+    mov eax, ebx
+    mov ecx, 20
+    mul ecx
+    pop ecx
+    add eax, ecx
+    
+    ; Check if already visited
+    mov esi, OFFSET g_Visited
+    add esi, eax
+    cmp BYTE PTR [esi], 1
+    je flood_exit
+    
+    ; Check if it's a road
+    mov edi, OFFSET g_BoardMatrix
+    add edi, eax
+    cmp BYTE PTR [edi], 0
+    jne flood_exit
+    
+    ; Mark as visited
+    mov BYTE PTR [esi], 1
+    
+    ; Recursively check 4 directions
+    push eax
+    push ebx
+    
+    ; Right
+    mov eax, ecx
+    inc eax
+    call FloodFill
+    
+    ; Left  
+    mov eax, ecx
+    dec eax
+    call FloodFill
+    
+    ; Down
+    mov eax, ecx
+    inc ebx
+    call FloodFill
+    
+    ; Up
+    mov eax, ecx
+    dec ebx
+    call FloodFill
+    
+    pop ebx
+    pop eax
+    
+flood_exit:
+    ret
+FloodFill ENDP
+
+; Check if all corners are reachable from (0,0)
+CheckCornerReachability PROC
+    ; Check corner (19,0) - Index 19
+    mov esi, OFFSET g_Visited
+    cmp BYTE PTR [esi + 19], 1
+    jne corner_blocked
+    
+    ; Check corner (0,19) - Index 380
+    cmp BYTE PTR [esi + 380], 1
+    jne corner_blocked
+    
+    ; Check corner (19,19) - Index 399
+    cmp BYTE PTR [esi + 399], 1
+    jne corner_blocked
+    
+    mov eax, 1  ; All corners reachable
+    ret
+    
+corner_blocked:
+    mov eax, 0  ; Corner blocked
+    ret
+CheckCornerReachability ENDP
