@@ -408,3 +408,93 @@ corner_blocked:
     mov eax, 0  ; Corner blocked
     ret
 CheckCornerReachability ENDP
+
+; Helper: Generate random 0-399
+Random400 PROC
+    mov eax, 400
+    call RandomRange
+    ret
+Random400 ENDP
+
+; 2.2 Procedure: GenerateBoard (Simplified)
+GenerateBoard PROC
+    LOCAL attempts:DWORD
+    
+    mov attempts, 0
+    
+generate_loop:
+    inc attempts
+    cmp attempts, 10  ; Limit attempts
+    jg make_simple_board
+    
+    ; Fill with roads first
+    mov ecx, 400
+    mov edi, OFFSET g_BoardMatrix
+    mov al, 0
+    rep stosb
+    
+    ; Ensure starting position is clear
+    mov esi, OFFSET g_BoardMatrix
+    add esi, 0  ; Position (0,0) = 0*20 + 0
+    mov BYTE PTR [esi], 0
+    
+    ; Place buildings randomly (20% = 80 tiles)
+    mov ecx, 80
+place_buildings:
+    call Random400
+    mov esi, OFFSET g_BoardMatrix
+    add esi, eax
+    
+    ; Check safe zone (0, 1, 20, 21)
+    cmp eax, 0
+    je place_buildings
+    cmp eax, 1
+    je place_buildings
+    cmp eax, 20
+    je place_buildings
+    cmp eax, 21
+    je place_buildings
+    
+    cmp BYTE PTR [esi], 0  ; Only place on roads
+    jne place_buildings
+    mov BYTE PTR [esi], 1
+    loop place_buildings
+    
+    ; Set taxi position (inside grid)
+    mov g_TaxiPosX, 0
+    mov g_TaxiPosY, 0
+    
+    ; Simple connectivity check
+    call CheckConnectivity
+    cmp eax, 1
+    jne generate_loop
+    
+    ; Check corner reachability
+    call CheckCornerReachability
+    cmp eax, 1
+    je connectivity_ok
+    
+    jmp generate_loop
+    
+make_simple_board:
+    ; Fallback: create a simple valid board
+    mov ecx, 400
+    mov edi, OFFSET g_BoardMatrix
+    mov al, 0
+    rep stosb
+    
+    ; Place some buildings in a pattern
+    mov ecx, 60
+    mov esi, OFFSET g_BoardMatrix
+simple_buildings:
+    add esi, 6  ; Skip more positions
+    cmp esi, OFFSET g_BoardMatrix + 400
+    jge connectivity_ok
+    mov BYTE PTR [esi], 1
+    loop simple_buildings
+    
+connectivity_ok:
+    ; Place obstacles
+    mov ecx, 15
+place_obstacles:
+    call Random400
