@@ -498,3 +498,52 @@ connectivity_ok:
     mov ecx, 15
 place_obstacles:
     call Random400
+    mov esi, OFFSET g_BoardMatrix
+    add esi, eax
+    
+    ; Check safe zone (0, 1, 20, 21)
+    cmp eax, 0
+    je place_obstacles
+    cmp eax, 1
+    je place_obstacles
+    cmp eax, 20
+    je place_obstacles
+    cmp eax, 21
+    je place_obstacles
+    
+    cmp BYTE PTR [esi], 0  ; Only place on roads
+    jne place_obstacles
+    mov BYTE PTR [esi], 2
+    loop place_obstacles
+    
+    ; Place bonus items
+    mov ecx, 5
+place_bonus:
+    call Random400
+    mov esi, OFFSET g_BoardMatrix
+    add esi, eax
+    
+    ; Check safe zone (0, 1, 20, 21)
+    cmp eax, 0
+    je place_bonus
+    cmp eax, 1
+    je place_bonus
+    cmp eax, 20
+    je place_bonus
+    cmp eax, 21
+    je place_bonus
+    
+    cmp BYTE PTR [esi], 0  ; Only place on roads
+    jne place_bonus
+    mov BYTE PTR [esi], 6  ; 6=bonus
+    loop place_bonus
+    
+    ; Explicitly clear corners (Requirement 16)
+    mov esi, OFFSET g_BoardMatrix
+    mov BYTE PTR [esi + 0], 0    ; Top-Left
+    mov BYTE PTR [esi + 19], 0   ; Top-Right
+    mov BYTE PTR [esi + 380], 0  ; Bottom-Left
+    mov BYTE PTR [esi + 399], 0  ; Bottom-Right
+    
+    ret
+GenerateBoard ENDP
