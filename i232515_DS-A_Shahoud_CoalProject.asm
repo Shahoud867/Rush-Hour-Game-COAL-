@@ -547,3 +547,154 @@ place_bonus:
     
     ret
 GenerateBoard ENDP
+
+; 2.3 Procedure: DrawBoard
+DrawBoard PROC
+    LOCAL x:DWORD, y:DWORD, index:DWORD, screenX:DWORD, screenY:DWORD
+    
+    ; Clear screen completely
+    call Clrscr
+    
+    ; Wait a moment to ensure clear
+    mov eax, 100
+    call Delay
+    
+    ; Draw simple game title
+    mov dh, 1
+    mov dl, 25
+    call Gotoxy
+    mov eax, COLOR_BORDER
+    call SetTextColor
+    mov edx, OFFSET GAME_TITLE_MSG
+    call WriteString
+    
+    ; Draw top border
+    mov screenY, 3
+    mov screenX, 20
+    mov x, 0
+top_border:
+    push COLOR_BORDER
+    movzx eax, BORDER_CHAR
+    push eax
+    push screenY
+    push screenX
+    call DrawCharAt
+    inc screenX
+    inc x
+    cmp x, 42  ; 20*2 + 2 for borders
+    jl top_border
+    
+    ; Draw board with spacing
+    mov y, 0
+y_loop:
+    mov screenY, 4
+    mov eax, y
+    add screenY, eax
+    
+    ; Left border
+    mov screenX, 20
+    push COLOR_BORDER
+    movzx eax, BORDER_CHAR
+    push eax
+    push screenY
+    push screenX
+    call DrawCharAt
+    
+    mov x, 0
+    mov screenX, 21
+    x_loop:
+        ; Calculate index: y * 20 + x
+        mov eax, y
+        mov ebx, 20
+        mul ebx
+        add eax, x
+        mov index, eax
+        
+        ; Get board value
+        mov esi, OFFSET g_BoardMatrix
+        add esi, eax
+        mov bl, [esi]
+        
+        ; Determine what to draw
+        mov al, ROAD_CHAR
+        mov ecx, COLOR_ROAD
+        
+        cmp bl, 1
+        jne check_obstacle
+        mov al, BUILDING_CHAR
+        mov ecx, COLOR_BUILDING
+        jmp draw_cell
+        
+    check_obstacle:
+        cmp bl, 2
+        jne check_passenger
+        mov al, OBSTACLE_CHAR
+        mov ecx, COLOR_OBSTACLE
+        jmp draw_cell
+        
+    check_passenger:
+        cmp bl, 3
+        jne check_destination
+        mov al, PASSENGER_CHAR
+        mov ecx, COLOR_PASSENGER
+        jmp draw_cell
+        
+    check_destination:
+        cmp bl, 4
+        jne check_npc_car
+        mov al, DESTINATION_CHAR
+        mov ecx, COLOR_DESTINATION
+        
+        ; Check if this destination belongs to the passenger in taxi
+        cmp g_PassengerInTaxi, 255
+        je draw_cell
+        
+        ; Get passenger in taxi
+        push eax
+        push ebx
+        movzx eax, g_PassengerInTaxi
+        mov ebx, SIZEOF Passenger
+        mul ebx
+        lea esi, g_PassengerArray
+        add esi, eax
+        
+        ; Check if this board position (x,y) matches destination
+        movzx eax, [esi].Passenger.destX
+        cmp eax, x
+        jne dest_no_match
+        movzx eax, [esi].Passenger.destY
+        cmp eax, y
+        jne dest_no_match
+        
+        ; Match! Set color to Green
+        mov ecx, COLOR_PASSENGER ; Green
+        
+    dest_no_match:
+        pop ebx
+        pop eax
+        jmp draw_cell
+        
+    check_npc_car:
+        cmp bl, 5
+        jne check_bonus
+        mov al, NPC_CAR_CHAR
+        mov ecx, COLOR_NPC_CAR
+        jmp draw_cell
+        
+    check_bonus:
+        cmp bl, 6
+        jne check_taxi
+        mov al, BONUS_CHAR
+        mov ecx, COLOR_BONUS
+        jmp draw_cell
+        
+    check_taxi:
+        mov eax, x
+        cmp eax, g_TaxiPosX
+        jne draw_cell
+        mov eax, y
+        cmp eax, g_TaxiPosY
+        jne draw_cell
+        mov al, TAXI_CHAR
+        ; Set color based on taxi type
+        mov eax, g_TaxiColor
