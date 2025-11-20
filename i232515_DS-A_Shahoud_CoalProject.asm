@@ -698,3 +698,103 @@ y_loop:
         mov al, TAXI_CHAR
         ; Set color based on taxi type
         mov eax, g_TaxiColor
+        cmp eax, 1  ; Red taxi
+        je red_taxi_draw
+        mov ecx, COLOR_TAXI  ; Yellow (14)
+        jmp draw_cell
+red_taxi_draw:
+        mov ecx, COLOR_OBSTACLE  ; Red (12)
+        
+    draw_cell:
+        ; Draw the character with spacing
+        push ecx
+        movzx eax, al
+        push eax
+        push screenY
+        push screenX
+        call DrawCharAt
+        
+        ; Move to next position (2 spaces for spacing)
+        add screenX, 2
+        inc x
+        cmp x, 20
+        jl x_loop
+        
+    ; Right border
+    push COLOR_BORDER
+    movzx eax, BORDER_CHAR
+    push eax
+    push screenY
+    push screenX
+    call DrawCharAt
+        
+    inc y
+    cmp y, 20
+    jl y_loop
+    
+    ; Draw bottom border
+    mov screenY, 24
+    mov screenX, 20
+    mov x, 0
+bottom_border:
+    push COLOR_BORDER
+    movzx eax, BORDER_CHAR
+    push eax
+    push screenY
+    push screenX
+    call DrawCharAt
+    inc screenX
+    inc x
+    cmp x, 42
+    jl bottom_border
+    
+    ; Draw game info below board
+    mov dh, 26
+    mov dl, 20
+    call Gotoxy
+    mov eax, COLOR_BORDER
+    call SetTextColor
+    mov edx, OFFSET GAME_INFO_MSG
+    call WriteString
+    mov edx, OFFSET g_PlayerName
+    call WriteString
+    mov edx, OFFSET TAXI_INFO_MSG
+    call WriteString
+    
+    ; Display taxi color
+    mov eax, g_TaxiColor
+    cmp eax, 1
+    je show_red
+    mov edx, OFFSET YELLOW_TAXI_MSG
+    jmp show_color
+show_red:
+    mov edx, OFFSET RED_TAXI_MSG
+show_color:
+    call WriteString
+    
+    ; Display score
+    mov edx, OFFSET SCORE_MSG
+    call WriteString
+    mov eax, g_Score
+    call WriteDec
+    
+    ; Display Mode Info
+    mov dh, 28
+    mov dl, 20
+    call Gotoxy
+    
+    mov eax, g_GameMode
+    cmp eax, 1
+    je show_career_info
+    cmp eax, 2
+    je show_time_info
+    mov edx, OFFSET ENDLESS_MSG
+    call WriteString
+    jmp show_controls_label
+    
+show_career_info:
+    mov edx, OFFSET CAREER_MSG
+    call WriteString
+    mov eax, g_PassengersDelivered
+    call WriteDec
+    mov edx, OFFSET TARGET_MSG
