@@ -798,3 +798,103 @@ show_career_info:
     mov eax, g_PassengersDelivered
     call WriteDec
     mov edx, OFFSET TARGET_MSG
+    call WriteString
+    mov eax, g_TargetPassengers
+    call WriteDec
+    jmp show_controls_label
+    
+show_time_info:
+    mov edx, OFFSET TIME_MSG
+    call WriteString
+    mov edx, OFFSET TIME_LEFT_MSG
+    call WriteString
+    mov eax, g_TimeRemaining
+    mov ebx, 1000
+    xor edx, edx
+    div ebx
+    call WriteDec
+    mov al, 's'
+    call WriteChar
+    
+show_controls_label:
+    
+    ; Show controls
+    mov dh, 27
+    mov dl, 15
+    call Gotoxy
+    mov edx, OFFSET CONTROLS_MSG
+    call WriteString
+    
+    ; Position cursor for input
+    mov dh, 29
+    mov dl, 0
+    call Gotoxy
+    
+    ret
+DrawBoard ENDP
+
+; =============================================
+; PHASE 3 PROCEDURES
+; =============================================
+
+; Main game loop
+GameLoop PROC
+game_loop:
+    ; Frame delay
+    mov eax, GAME_CYCLE_DELAY
+    call Delay
+    
+    ; Update Time Mode
+    cmp g_GameMode, 2
+    jne check_status
+    
+    ; Calculate time delta
+    call GetMseconds
+    mov ebx, eax        ; Save current time
+    sub eax, g_LastTick ; Calculate delta
+    sub g_TimeRemaining, eax
+    mov g_LastTick, ebx ; Update last tick
+    
+    ; Check if time up
+    cmp g_TimeRemaining, 0
+    jle time_up_game_over
+    
+    ; Update display every 500ms to show time countdown
+    mov eax, g_FrameCounter
+    and eax, 9  ; Every ~10 frames
+    cmp eax, 0
+    jne check_status
+    call UpdateScoreDisplay
+    
+check_status:
+    call CheckGameStatus
+    cmp eax, 1 ; Game Over / Win
+    je exit_game
+
+    ; Increment frame counter
+    inc g_FrameCounter
+    
+    ; Always handle input (including pause key)
+    call HandleInput
+    
+    ; Check if it's time to move taxi
+    mov eax, g_FrameCounter
+    mov ebx, g_TaxiSpeed
+    xor edx, edx
+    div ebx
+    cmp edx, 0
+    jne skip_taxi_movement
+    
+    ; Move taxi if delta is set and not paused
+    cmp g_GamePaused, 0
+    jne skip_taxi_movement
+    cmp g_DeltaX, 0
+    jne move_taxi
+    cmp g_DeltaY, 0
+    jne move_taxi
+    jmp skip_taxi_movement
+    
+move_taxi:
+    call MoveTaxi
+    
+skip_taxi_movement:
