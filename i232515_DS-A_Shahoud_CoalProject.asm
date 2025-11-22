@@ -898,3 +898,103 @@ move_taxi:
     call MoveTaxi
     
 skip_taxi_movement:
+    ; Move NPC cars every few frames (independent of taxi movement)
+    ; NPCs move on their own schedule - every 4 frames
+    cmp g_GamePaused, 0
+    jne skip_npc_movement
+    
+    ; Move NPC cars (Check inside procedure for individual speeds)
+    call MoveNPCCars
+    
+skip_npc_movement:
+    ; Check if exit was requested
+    cmp g_GamePaused, 2
+    je exit_game
+skip_input:
+    ; Check for ESC key in main game loop
+    call ReadKey
+    jz continue_loop
+    cmp al, 27  ; ESC key
+    je exit_game
+    
+continue_loop:
+    jmp game_loop
+    
+exit_game:
+    ; Show Game Ended screen
+    call ShowGameEnded
+    
+    ; Update leaderboard with current score
+    call UpdateLeaderboard
+    ret
+    
+time_up_game_over:
+    ; Draw a nice box on the side (X=64, Y=10)
+    mov eax, 12 ; Red
+    call SetTextColor
+    
+    mov dh, 9
+    mov dl, 64
+    call Gotoxy
+    mov edx, OFFSET BORDER_LINE
+    call WriteString
+    
+    mov dh, 10
+    mov dl, 64
+    call Gotoxy
+    mov edx, OFFSET TIME_UP_MSG
+    call WriteString
+    
+    mov dh, 11
+    mov dl, 64
+    call Gotoxy
+    mov edx, OFFSET BORDER_LINE
+    call WriteString
+    
+    mov eax, 2000
+    call Delay
+    jmp exit_game
+GameLoop ENDP
+
+CheckGameStatus PROC
+    ; Check Career Mode Win
+    cmp g_GameMode, 1
+    jne check_endless
+    
+    mov eax, g_PassengersDelivered
+    cmp eax, g_TargetPassengers
+    jl status_continue
+    
+    ; Level Complete
+    ; Level Complete
+    ; Draw a nice box on the side (X=64, Y=10)
+    mov eax, 10 ; Green
+    call SetTextColor
+    
+    mov dh, 9
+    mov dl, 64
+    call Gotoxy
+    mov edx, OFFSET BORDER_LINE
+    call WriteString
+    
+    mov dh, 10
+    mov dl, 64
+    call Gotoxy
+    mov edx, OFFSET LEVEL_COMPLETE_MSG
+    call WriteString
+    
+    mov dh, 11
+    mov dl, 64
+    call Gotoxy
+    mov edx, OFFSET BORDER_LINE
+    call WriteString
+    
+    mov eax, 2000
+    call Delay
+    mov eax, 1 ; Signal exit
+    ret
+    
+check_endless:
+    ; Endless mode just continues until quit
+    
+status_continue:
