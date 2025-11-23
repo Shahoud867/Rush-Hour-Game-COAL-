@@ -998,3 +998,103 @@ check_endless:
     ; Endless mode just continues until quit
     
 status_continue:
+    mov eax, 0 ; Continue
+    ret
+CheckGameStatus ENDP
+
+; Handle keyboard input
+HandleInput PROC
+    call ReadKey
+    jz no_key  ; No key pressed
+    
+    ; Check for extended keys (Arrow keys)
+    cmp al, 0
+    jne check_ascii
+    
+    ; Extended key - check AH
+    cmp ah, 72 ; Up
+    je move_up
+    cmp ah, 80 ; Down
+    je move_down
+    cmp ah, 75 ; Left
+    je move_left
+    cmp ah, 77 ; Right
+    je move_right
+    jmp no_key
+
+check_ascii:
+    ; Convert to uppercase
+    cmp al, 'a'
+    jl check_keys
+    cmp al, 'z'
+    jg check_keys
+    sub al, 32  ; Convert to uppercase
+    
+check_keys:
+    ; Check movement keys
+    cmp al, 'W'
+    je move_up
+    cmp al, 'S'
+    je move_down
+    cmp al, 'A'
+    je move_left
+    cmp al, 'D'
+    je move_right
+    cmp al, 'P'
+    je toggle_pause
+    cmp al, 32  ; Spacebar
+    je handle_space
+    cmp al, 'J'
+    je save_game_key
+    cmp al, 27  ; ESC key
+    je exit_to_menu
+    jmp no_key
+    
+exit_to_menu:
+    ; Set a flag or jump to exit
+    mov g_GamePaused, 2  ; Use 2 as exit flag
+    jmp no_key
+    
+save_game_key:
+    call SaveGame
+    jmp no_key
+    
+handle_space:
+    call CheckPickup
+    call CheckDropoff
+    jmp no_key
+    
+move_up:
+    mov g_DeltaX, 0
+    mov g_DeltaY, -1
+    jmp no_key
+    
+move_down:
+    mov g_DeltaX, 0
+    mov g_DeltaY, 1
+    jmp no_key
+    
+move_left:
+    mov g_DeltaX, -1
+    mov g_DeltaY, 0
+    jmp no_key
+    
+move_right:
+    mov g_DeltaX, 1
+    mov g_DeltaY, 0
+    jmp no_key
+    
+toggle_pause:
+    ; Toggle pause state
+    xor g_GamePaused, 1
+    mov dh, 28
+    mov dl, 25
+    call Gotoxy
+    cmp g_GamePaused, 1
+    je show_paused
+    ; Clear pause message
+    mov ecx, 25
+    mov al, ' '
+clear_pause:
+    call WriteChar
+    loop clear_pause
