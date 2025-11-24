@@ -1098,3 +1098,103 @@ toggle_pause:
 clear_pause:
     call WriteChar
     loop clear_pause
+    jmp no_key
+show_paused:
+    mov edx, OFFSET PAUSE_MSG
+    call WriteString
+    
+no_key:
+    ret
+HandleInput ENDP
+
+; Move taxi with collision detection
+MoveTaxi PROC
+    LOCAL newX:DWORD, newY:DWORD
+    
+    ; Calculate new position
+    mov eax, g_TaxiPosX
+    movsx ebx, g_DeltaX
+    add eax, ebx
+    mov newX, eax
+    
+    mov eax, g_TaxiPosY
+    movsx ebx, g_DeltaY
+    add eax, ebx
+    mov newY, eax
+    
+    ; Boundary check
+    cmp newX, 0
+    jl boundary_hit
+    cmp newX, 19
+    jg boundary_hit
+    cmp newY, 0
+    jl boundary_hit
+    cmp newY, 19
+    jg boundary_hit
+    
+    ; Check collision
+    mov eax, newX
+    mov ebx, newY
+    call CheckCollision
+    
+    ; Check collision type
+    cmp al, 0
+    je valid_move  ; Road
+    cmp al, 2
+    je hit_obstacle  ; Obstacle
+    cmp al, 3
+    je hit_passenger  ; Passenger
+    cmp al, 5
+    je hit_npc_car  ; NPC car
+    cmp al, 6
+    je hit_bonus  ; Bonus item
+    jmp collision_hit  ; Building - can't move
+    
+hit_obstacle:
+    ; Apply penalty based on taxi color
+    mov eax, g_TaxiColor
+    cmp eax, 1  ; Red taxi
+    je red_obstacle
+    ; Yellow taxi -4
+    cmp g_Score, 4
+    jl set_zero_obstacle
+    sub g_Score, 4
+    jmp show_obstacle_msg
+red_obstacle:
+    ; Red taxi -2
+    cmp g_Score, 2
+    jl set_zero_obstacle
+    sub g_Score, 2
+    jmp show_obstacle_msg
+set_zero_obstacle:
+    mov g_Score, 0
+show_obstacle_msg:
+    ; Clear message area
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_msg_obs:
+    call WriteChar
+    loop clear_msg_obs
+    ; Show message
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET OBSTACLE_HIT_MSG
+    call WriteString
+    call UpdateScoreDisplay
+    
+    ; Play Collision Sound
+    mov eax, 200
+    mov ebx, 200
+    call PlaySound
+    jmp collision_hit  ; Can't move through obstacles
+    
+hit_npc_car:
+    ; Apply penalty based on taxi color
+    mov eax, g_TaxiColor
+    cmp eax, 1  ; Red taxi
+    je red_car
+    ; Yellow taxi -2
