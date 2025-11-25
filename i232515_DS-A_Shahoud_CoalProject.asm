@@ -1198,3 +1198,103 @@ hit_npc_car:
     cmp eax, 1  ; Red taxi
     je red_car
     ; Yellow taxi -2
+    cmp g_Score, 2
+    jl set_zero_car
+    sub g_Score, 2
+    jmp show_car_msg
+red_car:
+    ; Red taxi -3
+    cmp g_Score, 3
+    jl set_zero_car
+    sub g_Score, 3
+    jmp show_car_msg
+set_zero_car:
+    mov g_Score, 0
+show_car_msg:
+    ; Clear message area
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_msg_car:
+    call WriteChar
+    loop clear_msg_car
+    ; Show message
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET CAR_HIT_MSG
+    call WriteString
+    call UpdateScoreDisplay
+    
+    ; Play Collision Sound
+    mov eax, 200
+    mov ebx, 200
+    call PlaySound
+    jmp collision_hit  ; Can't move through NPC cars
+    
+hit_passenger:
+    ; -5 penalty for hitting passenger
+    cmp g_Score, 5
+    jl set_zero_passenger
+    sub g_Score, 5
+    jmp show_passenger_msg
+set_zero_passenger:
+    mov g_Score, 0
+show_passenger_msg:
+    ; Clear message area
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_msg_pass:
+    call WriteChar
+    loop clear_msg_pass
+    ; Show message
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET PASSENGER_HIT_MSG
+    call WriteString
+    call UpdateScoreDisplay
+    
+    ; Play Collision Sound
+    mov eax, 200
+    mov ebx, 200
+    call PlaySound
+    jmp collision_hit  ; Can't move through passengers
+    
+hit_bonus:
+    ; +10 bonus points
+    add g_Score, 10
+    
+    ; Remove bonus from board
+    mov esi, OFFSET g_BoardMatrix
+    mov eax, newY
+    mov ebx, 20
+    mul ebx
+    add eax, newX
+    add esi, eax
+    mov BYTE PTR [esi], 0  ; Road
+    
+    ; Clear message area
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_msg_bonus:
+    call WriteChar
+    loop clear_msg_bonus
+    ; Show message
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET BONUS_MSG
+    call WriteString
+    call UpdateScoreDisplay
+    
+    ; Play Bonus Sound
+    mov eax, 2000
