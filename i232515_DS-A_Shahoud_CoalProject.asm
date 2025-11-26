@@ -1298,3 +1298,103 @@ clear_msg_bonus:
     
     ; Play Bonus Sound
     mov eax, 2000
+    mov ebx, 100
+    call PlaySound
+    jmp valid_move  ; Can move through bonus
+    
+valid_move:
+    ; Valid move - erase old taxi
+    call EraseTaxi
+    
+    ; Update position
+    mov eax, newX
+    mov g_TaxiPosX, eax
+    mov eax, newY
+    mov g_TaxiPosY, eax
+    
+    ; Draw taxi at new position
+    call DrawTaxi
+    
+    jmp reset_delta
+    
+boundary_hit:
+    ; Clear message area
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_msg_bound:
+    call WriteChar
+    loop clear_msg_bound
+    ; Debug message for boundary
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET DEBUG_BOUNDARY_MSG
+    call WriteString
+    jmp reset_delta
+    
+collision_hit:
+    ; Can't move - building hit
+    
+reset_delta:
+    ; Reset movement deltas
+    mov g_DeltaX, 0
+    mov g_DeltaY, 0
+    
+    ret
+MoveTaxi ENDP
+
+; Check collision at X,Y coordinates
+CheckCollision PROC
+    ; Input: eax=X, ebx=Y
+    ; Output: al=tile value
+    
+    ; Preserve ESI as it's used by caller (MoveNPCCars)
+    push esi
+    
+    ; First check if position matches taxi position
+    cmp eax, g_TaxiPosX
+    jne not_taxi
+    cmp ebx, g_TaxiPosY
+    jne not_taxi
+    ; Position matches taxi - return non-zero (treat as obstacle)
+    mov al, 7  ; Special value for taxi collision
+    pop esi
+    ret
+    
+not_taxi:
+    ; Calculate index: Y * 20 + X
+    push eax
+    mov eax, ebx
+    mov ecx, 20
+    mul ecx
+    pop ecx
+    add eax, ecx
+    
+    ; Get tile value
+    mov esi, OFFSET g_BoardMatrix
+    add esi, eax
+    mov al, [esi]
+    
+    ; Restore ESI
+    pop esi
+    
+    ret
+CheckCollision ENDP
+
+; Erase taxi from current position
+EraseTaxi PROC
+    LOCAL screenX:DWORD, screenY:DWORD
+    
+    ; Calculate screen position
+    mov eax, g_TaxiPosX
+    shl eax, 1  ; x * 2 for spacing
+    add eax, 21  ; offset
+    mov screenX, eax
+    
+    mov eax, g_TaxiPosY
+    add eax, 4   ; offset
+    mov screenY, eax
+    
