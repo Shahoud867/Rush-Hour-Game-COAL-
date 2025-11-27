@@ -1398,3 +1398,103 @@ EraseTaxi PROC
     add eax, 4   ; offset
     mov screenY, eax
     
+    ; Draw road character
+    push COLOR_ROAD
+    movzx eax, ROAD_CHAR
+    push eax
+    push screenY
+    push screenX
+    call DrawCharAt
+    
+    ret
+EraseTaxi ENDP
+
+; Draw taxi at current position
+DrawTaxi PROC
+    LOCAL screenX:DWORD, screenY:DWORD, taxiColor:DWORD
+    
+    ; Calculate screen position
+    mov eax, g_TaxiPosX
+    shl eax, 1  ; x * 2 for spacing
+    add eax, 21  ; offset
+    mov screenX, eax
+    
+    mov eax, g_TaxiPosY
+    add eax, 4   ; offset
+    mov screenY, eax
+    
+    ; Set color based on taxi type
+    mov eax, g_TaxiColor
+    cmp eax, 1  ; Red taxi
+    je red_taxi_color
+    mov taxiColor, COLOR_TAXI  ; Yellow (14)
+    jmp draw_it
+red_taxi_color:
+    mov taxiColor, COLOR_OBSTACLE  ; Red (12)
+draw_it:
+    ; Draw taxi character
+    push taxiColor
+    movzx eax, TAXI_CHAR
+    push eax
+    push screenY
+    push screenX
+    call DrawCharAt
+    
+    ret
+DrawTaxi ENDP
+
+; Update score display without full redraw
+UpdateScoreDisplay PROC
+    ; Clear the entire info line first
+    mov dh, 26
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 60
+    mov al, ' '
+clear_line:
+    call WriteChar
+    loop clear_line
+    
+    ; Redraw info
+    mov dh, 26
+    mov dl, 20
+    call Gotoxy
+    mov eax, COLOR_BORDER
+    call SetTextColor
+    mov edx, OFFSET GAME_INFO_MSG
+    call WriteString
+    mov edx, OFFSET g_PlayerName
+    call WriteString
+    mov edx, OFFSET TAXI_INFO_MSG
+    call WriteString
+    mov eax, g_TaxiColor
+    cmp eax, 1
+    je show_red_score
+    mov edx, OFFSET YELLOW_TAXI_MSG
+    jmp show_score
+show_red_score:
+    mov edx, OFFSET RED_TAXI_MSG
+show_score:
+    call WriteString
+    mov edx, OFFSET SCORE_MSG
+    call WriteString
+    mov eax, g_Score
+    call WriteDec
+
+    ; Update Mode Info (Line 28)
+    mov dh, 28
+    mov dl, 20
+    call Gotoxy
+    
+    ; Clear line first (partial)
+    mov ecx, 40
+    mov al, ' '
+clear_mode_line:
+    call WriteChar
+    loop clear_mode_line
+    
+    mov dh, 28
+    mov dl, 20
+    call Gotoxy
+
+    mov eax, g_GameMode
