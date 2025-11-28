@@ -1498,3 +1498,103 @@ clear_mode_line:
     call Gotoxy
 
     mov eax, g_GameMode
+    cmp eax, 1
+    je show_career_info_update
+    cmp eax, 2
+    je show_time_info_update
+    mov edx, OFFSET ENDLESS_MSG
+    call WriteString
+    jmp exit_update_score
+    
+show_career_info_update:
+    mov edx, OFFSET CAREER_MSG
+    call WriteString
+    mov eax, g_PassengersDelivered
+    call WriteDec
+    mov edx, OFFSET TARGET_MSG
+    call WriteString
+    mov eax, g_TargetPassengers
+    call WriteDec
+    jmp exit_update_score
+    
+show_time_info_update:
+    mov edx, OFFSET TIME_MSG
+    call WriteString
+    mov edx, OFFSET TIME_LEFT_MSG
+    call WriteString
+    mov eax, g_TimeRemaining
+    mov ebx, 1000
+    xor edx, edx
+    div ebx
+    call WriteDec
+    mov al, 's'
+    call WriteChar
+
+exit_update_score:
+    ret
+UpdateScoreDisplay ENDP
+
+; Draw entity at X,Y position
+DrawEntityAt PROC
+    ; Input: eax=X, ebx=Y, cl=character, edx=color
+    LOCAL screenX:DWORD, screenY:DWORD
+    
+    ; Calculate screen position
+    shl eax, 1  ; x * 2 for spacing
+    add eax, 21  ; offset
+    mov screenX, eax
+    
+    add ebx, 4   ; offset
+    mov screenY, ebx
+    
+    ; Draw character
+    push edx
+    movzx eax, cl
+    push eax
+    push screenY
+    push screenX
+    call DrawCharAt
+    
+    ret
+DrawEntityAt ENDP
+
+; =============================================
+; PHASE 4 PROCEDURES
+; =============================================
+
+; Spawn all entities
+SpawnEntities PROC
+    call SpawnPassengers
+    call SpawnNPCCars
+    ret
+SpawnEntities ENDP
+
+; Initialize passengers to Delivered state (2) so they can be spawned
+InitPassengers PROC
+    LOCAL i:DWORD
+    mov i, 0
+init_loop:
+    cmp i, 5
+    jge done_init
+    
+    mov eax, i
+    mov ebx, SIZEOF Passenger
+    mul ebx
+    lea esi, g_PassengerArray
+    add esi, eax
+    
+    mov [esi].Passenger.state, 2 ; Set to Delivered (inactive/ready to spawn)
+    
+    inc i
+    jmp init_loop
+done_init:
+    ret
+InitPassengers ENDP
+
+; Spawn passengers and destinations
+SpawnPassengers PROC
+    LOCAL i:DWORD, attempts:DWORD, passengerIndex:DWORD, maxPassengers:DWORD
+    
+    ; Random number of passengers (3-5)
+    mov eax, 3
+    call RandomRange
