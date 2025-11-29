@@ -1598,3 +1598,103 @@ SpawnPassengers PROC
     ; Random number of passengers (3-5)
     mov eax, 3
     call RandomRange
+    add eax, 3  ; 3-5 range
+    mov maxPassengers, eax
+    
+    mov i, 0
+spawn_loop:
+    mov eax, i
+    cmp eax, maxPassengers
+    jge done
+    
+    ; Get passenger array entry
+    mov eax, i
+    mov ebx, SIZEOF Passenger
+    mul ebx
+    lea esi, g_PassengerArray
+    add esi, eax
+    
+    ; Skip if passenger is already active (waiting or picked up)
+    cmp [esi].Passenger.state, 0
+    je next_passenger ; FIX: Don't respawn waiting passengers
+    cmp [esi].Passenger.state, 1
+    je next_passenger
+    
+spawn_new:
+    ; Clear old markers if they exist
+    cmp [esi].Passenger.state, 2
+    jne find_passenger_pos
+    
+    ; Remove old passenger position from board
+    movzx eax, [esi].Passenger.posX
+    movzx ebx, [esi].Passenger.posY
+    mov ecx, 20
+    push eax
+    mov eax, ebx
+    mul ecx
+    pop ecx
+    add eax, ecx
+    mov edi, OFFSET g_BoardMatrix
+    add edi, eax
+    cmp BYTE PTR [edi], 3
+    jne check_old_dest
+    mov BYTE PTR [edi], 0
+    
+check_old_dest:
+    ; Remove old destination from board
+    movzx eax, [esi].Passenger.destX
+    movzx ebx, [esi].Passenger.destY
+    mov ecx, 20
+    push eax
+    mov eax, ebx
+    mul ecx
+    pop ecx
+    add eax, ecx
+    mov edi, OFFSET g_BoardMatrix
+    add edi, eax
+    cmp BYTE PTR [edi], 4
+    jne find_passenger_pos
+    mov BYTE PTR [edi], 0
+    
+    ; Spawn passenger position
+find_passenger_pos:
+    mov attempts, 0
+find_pass_loop:
+    inc attempts
+    cmp attempts, 50
+    jg skip_passenger
+    
+    call Random400
+    mov ebx, eax
+    
+    ; Check safe zone (0, 1, 20, 21)
+    cmp ebx, 0
+    je find_pass_loop
+    cmp ebx, 1
+    je find_pass_loop
+    cmp ebx, 20
+    je find_pass_loop
+    cmp ebx, 21
+    je find_pass_loop
+    
+    ; Check if position is valid (road, not occupied)
+    mov edi, OFFSET g_BoardMatrix
+    add edi, ebx
+    cmp BYTE PTR [edi], 0
+    jne find_pass_loop
+    
+    ; Convert index to X,Y
+    mov eax, ebx
+    mov ecx, 20
+    xor edx, edx
+    div ecx
+    ; eax=Y, edx=X
+    
+    ; Check collision with Taxi (Requirement 9)
+    cmp dl, BYTE PTR g_TaxiPosX
+    jne check_y
+    cmp al, BYTE PTR g_TaxiPosY
+    je find_pass_loop
+    
+check_y:
+    mov [esi].Passenger.posX, dl
