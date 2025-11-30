@@ -1698,3 +1698,103 @@ find_pass_loop:
     
 check_y:
     mov [esi].Passenger.posX, dl
+    mov [esi].Passenger.posY, al
+    mov passengerIndex, ebx
+    
+    ; Place passenger on board
+    mov edi, OFFSET g_BoardMatrix
+    add edi, ebx
+    mov BYTE PTR [edi], 3  ; 3=passenger
+    
+    ; Draw passenger on screen
+    movzx eax, [esi].Passenger.posX
+    movzx ebx, [esi].Passenger.posY
+    mov cl, PASSENGER_CHAR
+    mov edx, COLOR_PASSENGER
+    call DrawEntityAt
+    
+    ; Spawn destination position
+    mov attempts, 0
+find_dest_pos:
+    inc attempts
+    cmp attempts, 50
+    jg skip_passenger
+    
+    call Random400
+    mov ebx, eax
+    
+    ; Check safe zone (0, 1, 20, 21)
+    cmp ebx, 0
+    je find_dest_pos
+    cmp ebx, 1
+    je find_dest_pos
+    cmp ebx, 20
+    je find_dest_pos
+    cmp ebx, 21
+    je find_dest_pos
+    
+    ; Check if position is valid and different from passenger
+    mov edi, OFFSET g_BoardMatrix
+    add edi, ebx
+    cmp BYTE PTR [edi], 0
+    jne find_dest_pos
+    
+    ; Check not same position as passenger
+    cmp ebx, passengerIndex
+    je find_dest_pos
+    
+    ; Convert index to X,Y
+    mov eax, ebx
+    mov ecx, 20
+    xor edx, edx
+    div ecx
+    
+    ; Check not same as passenger
+    cmp dl, [esi].Passenger.posX
+    jne dest_ok
+    cmp al, [esi].Passenger.posY
+    je find_dest_pos
+    
+dest_ok:
+    mov [esi].Passenger.destX, dl
+    mov [esi].Passenger.destY, al
+    mov [esi].Passenger.state, 0  ; waiting
+    
+    ; Place destination on board
+    mov edi, OFFSET g_BoardMatrix
+    add edi, ebx
+    mov BYTE PTR [edi], 4  ; 4=destination
+    
+    ; Draw destination on screen
+    movzx eax, [esi].Passenger.destX
+    movzx ebx, [esi].Passenger.destY
+    mov cl, DESTINATION_CHAR
+    mov edx, COLOR_DESTINATION
+    call DrawEntityAt
+    
+next_passenger:
+    inc i
+    jmp spawn_loop
+    
+skip_passenger:
+    inc i
+    jmp spawn_loop
+    
+done:
+    ret
+SpawnPassengers ENDP
+
+; Spawn NPC cars
+SpawnNPCCars PROC
+    LOCAL i:DWORD, attempts:DWORD
+    
+    mov i, 0
+spawn_loop:
+    cmp i, 5
+    jge done
+    
+    ; Get NPC car array entry
+    mov eax, i
+    mov ebx, SIZEOF NPCCar
+    mul ebx
+    lea esi, g_NPCCarArray
