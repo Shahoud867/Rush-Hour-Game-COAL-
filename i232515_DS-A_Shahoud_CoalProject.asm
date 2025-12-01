@@ -1798,3 +1798,103 @@ spawn_loop:
     mov ebx, SIZEOF NPCCar
     mul ebx
     lea esi, g_NPCCarArray
+    add esi, eax
+    
+    ; Find valid position for all cars
+    mov attempts, 0
+find_pos:
+    inc attempts
+    cmp attempts, 50
+    jg skip_car
+    
+    call Random400
+    mov ebx, eax
+    
+    ; Check safe zone (0, 1, 20, 21)
+    cmp ebx, 0
+    je find_pos
+    cmp ebx, 1
+    je find_pos
+    cmp ebx, 20
+    je find_pos
+    cmp ebx, 21
+    je find_pos
+    
+    ; Check if position is valid (road)
+    mov edi, OFFSET g_BoardMatrix
+    add edi, ebx
+    cmp BYTE PTR [edi], 0
+    jne find_pos
+    
+    ; Convert index to X,Y
+    mov eax, ebx
+    mov ecx, 20
+    xor edx, edx
+    div ecx
+    
+    mov [esi].NPCCar.posX, dl
+    mov [esi].NPCCar.posY, al
+    
+set_direction:
+    
+    ; Random direction (0-3)
+    mov eax, 4
+    call RandomRange
+    mov [esi].NPCCar.direction, al
+    ; Set NPC speed based on difficulty
+    mov eax, 6
+    sub eax, g_Difficulty  ; Easy=5, Medium=4, Hard=3
+    mov [esi].NPCCar.speed, al
+    
+    ; Place car on board
+    mov edi, OFFSET g_BoardMatrix
+    add edi, ebx
+    mov BYTE PTR [edi], 5  ; 5=NPC car
+    
+    ; Draw car on screen
+    movzx eax, [esi].NPCCar.posX
+    movzx ebx, [esi].NPCCar.posY
+    mov cl, NPC_CAR_CHAR
+    mov edx, COLOR_NPC_CAR
+    call DrawEntityAt
+    
+    inc i
+    jmp spawn_loop
+    
+skip_car:
+    inc i
+    jmp spawn_loop
+    
+done:
+    ; DEBUG: Spawn indicator
+    push 15
+    mov eax, 'S'
+    push eax
+    push 6 ; Y
+    push 70 ; X
+    call DrawCharAt
+    
+    ret
+SpawnNPCCars ENDP
+
+; Check for passenger pickup
+CheckPickup PROC
+    LOCAL i:DWORD, passengerX:BYTE, passengerY:BYTE
+    
+    ; Check if already carrying passenger
+    cmp g_PassengerInTaxi, 255
+    jne already_carrying
+    
+    mov i, 0
+check_loop:
+    cmp i, 5
+    jge not_found
+    
+    ; Get passenger entry
+    mov eax, i
+    mov ebx, SIZEOF Passenger
+    mul ebx
+    lea esi, g_PassengerArray
+    add esi, eax
+    
+    ; Check if passenger is waiting
