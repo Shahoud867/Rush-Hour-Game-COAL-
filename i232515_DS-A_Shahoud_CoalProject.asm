@@ -1898,3 +1898,103 @@ check_loop:
     add esi, eax
     
     ; Check if passenger is waiting
+    cmp [esi].Passenger.state, 0
+    jne next_passenger
+    
+    ; Check adjacency (4 directions) and ON position
+    movzx eax, [esi].Passenger.posX
+    movzx ebx, [esi].Passenger.posY
+    mov passengerX, al
+    mov passengerY, bl
+    
+    ; If we reach here, taxi is within 1 tile of passenger
+    ; But we must ensure it's not diagonal if we only want 4-connectivity + ON
+    ; The current logic allows diagonals (dx <= 1 && dy <= 1)
+    ; If we want strict 4-way + ON:
+    ; (dx=0 && dy=0) OR (dx=0 && |dy|=1) OR (|dx|=1 && dy=0)
+    
+    mov eax, g_TaxiPosX
+    movzx ebx, passengerX
+    sub eax, ebx
+    ; eax = dx
+    
+    mov ecx, g_TaxiPosY
+    movzx ebx, passengerY
+    sub ecx, ebx
+    ; ecx = dy
+    
+    ; Check ON (0,0)
+    cmp eax, 0
+    jne check_adj
+    cmp ecx, 0
+    je pickup_found
+    
+check_adj:
+    ; Check if diagonal (both non-zero)
+    cmp eax, 0
+    je check_dy
+    cmp ecx, 0
+    jne next_passenger ; Diagonal
+    
+    ; dx != 0, dy must be 0 (checked above)
+    ; check |dx| == 1
+    cmp eax, 1
+    je pickup_found
+    cmp eax, -1
+    je pickup_found
+    jmp next_passenger
+    
+check_dy:
+    ; dx == 0, check |dy| == 1
+    cmp ecx, 1
+    je pickup_found
+    cmp ecx, -1
+    je pickup_found
+    jmp next_passenger
+    
+next_passenger:
+    inc i
+    jmp check_loop
+    
+pickup_found:
+    ; Update passenger state
+    mov [esi].Passenger.state, 1
+    mov eax, i
+    mov g_PassengerInTaxi, al
+    
+    ; Remove passenger from board matrix
+    movzx eax, passengerX
+    movzx ebx, passengerY
+    mov ecx, 20
+    push eax
+    mov eax, ebx
+    mul ecx
+    pop ecx
+    add eax, ecx
+    mov edi, OFFSET g_BoardMatrix
+    add edi, eax
+    mov BYTE PTR [edi], 0  ; Road
+    
+    ; Draw road at passenger position
+    movzx eax, passengerX
+    movzx ebx, passengerY
+    mov cl, ROAD_CHAR
+    mov edx, COLOR_ROAD
+    call DrawEntityAt
+    
+    ; Update score
+    ; add g_Score, 10 ; REMOVED per Requirement 11 (Total +10 only on dropoff)
+    
+    ; Clear message area
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_msg_pickup:
+    call WriteChar
+    loop clear_msg_pickup
+    
+    ; Show message and update score display
+    mov dh, 2
+    mov dl, 20
