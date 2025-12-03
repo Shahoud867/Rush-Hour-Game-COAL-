@@ -1998,3 +1998,103 @@ clear_msg_pickup:
     ; Show message and update score display
     mov dh, 2
     mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET PICKUP_MSG
+    call WriteString
+    
+    ; Update score display
+    ; Update score display
+    call UpdateScoreDisplay
+    
+    ; Play Pickup Sound
+    mov eax, 1000
+    mov ebx, 100
+    call PlaySound
+    
+already_carrying:
+not_found:
+    ret
+CheckPickup ENDP
+
+; Check for passenger dropoff
+CheckDropoff PROC
+    LOCAL destX:BYTE, destY:BYTE
+    
+    ; Check if carrying passenger
+    cmp g_PassengerInTaxi, 255
+    je not_carrying
+    
+    ; Get passenger entry
+    movzx eax, g_PassengerInTaxi
+    mov ebx, SIZEOF Passenger
+    mul ebx
+    lea esi, g_PassengerArray
+    add esi, eax
+    
+    ; Check if passenger is picked up
+    cmp [esi].Passenger.state, 1
+    jne not_carrying
+    
+    ; Check adjacency to destination (4 directions)
+    movzx eax, [esi].Passenger.destX
+    movzx ebx, [esi].Passenger.destY
+    mov destX, al
+    mov destY, bl
+    
+    ; Check if taxi is ON or adjacent to ANY destination D
+    ; First check current position
+    mov eax, g_TaxiPosX
+    mov ebx, g_TaxiPosY
+    call CheckCollision
+    cmp al, 4  ; Check if current position has destination marker
+    je dropoff_found
+    
+    ; Check adjacent positions (4 directions)
+    ; Check right
+    mov eax, g_TaxiPosX
+    inc eax
+    cmp eax, 20
+    jge check_left
+    mov ebx, g_TaxiPosY
+    call CheckCollision
+    cmp al, 4
+    je dropoff_found
+    
+check_left:
+    mov eax, g_TaxiPosX
+    dec eax
+    cmp eax, 0
+    jl check_down
+    mov ebx, g_TaxiPosY
+    call CheckCollision
+    cmp al, 4
+    je dropoff_found
+    
+check_down:
+    mov eax, g_TaxiPosX
+    mov ebx, g_TaxiPosY
+    inc ebx
+    cmp ebx, 20
+    jge check_up
+    call CheckCollision
+    cmp al, 4
+    je dropoff_found
+    
+check_up:
+    mov eax, g_TaxiPosX
+    mov ebx, g_TaxiPosY
+    dec ebx
+    cmp ebx, 0
+    jl not_at_dest
+    call CheckCollision
+    cmp al, 4
+    jne not_at_dest
+    
+dropoff_found:
+    
+    ; Successful dropoff
+    mov [esi].Passenger.state, 2
+    mov g_PassengerInTaxi, 255
+    
+    ; Remove destination from board matrix
+    movzx eax, destX
