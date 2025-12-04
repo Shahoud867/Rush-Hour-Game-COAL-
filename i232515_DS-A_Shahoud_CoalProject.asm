@@ -2098,3 +2098,103 @@ dropoff_found:
     
     ; Remove destination from board matrix
     movzx eax, destX
+    movzx ebx, destY
+    mov ecx, 20
+    push eax
+    mov eax, ebx
+    mul ecx
+    pop ecx
+    add eax, ecx
+    mov edi, OFFSET g_BoardMatrix
+    add edi, eax
+    mov BYTE PTR [edi], 0  ; Road
+    
+    ; Draw road at destination position
+    movzx eax, destX
+    movzx ebx, destY
+    mov cl, ROAD_CHAR
+    mov edx, COLOR_ROAD
+    call DrawEntityAt
+    
+    ; Update score
+    add g_Score, 10
+    inc g_PassengersDelivered
+    
+    ; Check if need to increase NPC speed (every 2 deliveries)
+    mov eax, g_PassengersDelivered
+    and eax, 1  ; Check if even
+    cmp eax, 0
+    jne skip_speed_increase
+    call IncreaseNPCSpeed
+    
+skip_speed_increase:
+    ; Clear message area
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_msg_dropoff:
+    call WriteChar
+    loop clear_msg_dropoff
+    
+    ; Show message
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET DROPOFF_MSG
+    call WriteString
+    
+    ; Update score display
+    ; Update score display
+    call UpdateScoreDisplay
+    
+    ; Play Dropoff Sound
+    mov eax, 1500
+    mov ebx, 150
+    call PlaySound
+    
+    ; Spawn new passenger
+    call SpawnPassengers
+    
+not_at_dest:
+    jmp not_carrying ; No space to drop (or not at destination)
+
+not_carrying:
+    ret
+CheckDropoff ENDP
+
+; Increase NPC car speed
+IncreaseNPCSpeed PROC
+    LOCAL i:DWORD
+    
+    mov i, 0
+speed_loop:
+    cmp i, 5
+    jge done
+    
+    ; Get NPC car entry
+    mov eax, i
+    mov ebx, SIZEOF NPCCar
+    mul ebx
+    lea esi, g_NPCCarArray
+    add esi, eax
+    
+    ; Decrease speed value (lower = faster)
+    cmp [esi].NPCCar.speed, 2
+    jle skip_increase  ; Don't go below 2
+    dec [esi].NPCCar.speed
+    
+skip_increase:
+    inc i
+    jmp speed_loop
+    
+done:
+    ret
+IncreaseNPCSpeed ENDP
+
+; Move all NPC cars
+MoveNPCCars PROC
+    LOCAL i:DWORD, newX:DWORD, newY:DWORD, oldX:DWORD, oldY:DWORD
+    
+    mov i, 0
