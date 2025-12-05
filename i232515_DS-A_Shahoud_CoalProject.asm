@@ -2198,3 +2198,103 @@ MoveNPCCars PROC
     LOCAL i:DWORD, newX:DWORD, newY:DWORD, oldX:DWORD, oldY:DWORD
     
     mov i, 0
+    
+move_loop:
+    cmp i, 5
+    jge done
+    
+    ; Get NPC car entry
+    mov eax, i
+    mov ebx, SIZEOF NPCCar
+    mul ebx
+    lea esi, g_NPCCarArray
+    add esi, eax
+    
+    ; Skip cars with invalid positions
+    cmp [esi].NPCCar.posX, 255
+    je next_car
+    
+    ; Check if it's time to move this car based on its speed
+    mov eax, g_FrameCounter
+    xor edx, edx
+    movzx ebx, [esi].NPCCar.speed
+    div ebx
+    cmp edx, 0
+    jne next_car ; Not time to move yet
+    
+    ; Get current position
+    movzx eax, [esi].NPCCar.posX
+    mov oldX, eax
+    movzx eax, [esi].NPCCar.posY
+    mov oldY, eax
+    
+    ; Calculate new position based on direction
+    mov eax, oldX
+    mov newX, eax
+    mov eax, oldY
+    mov newY, eax
+    
+    movsx eax, [esi].NPCCar.direction
+    cmp eax, 0  ; right
+    jne check_dir1
+    inc newX
+    jmp check_collision
+    
+check_dir1:
+    cmp eax, 1  ; down
+    jne check_dir2
+    inc newY
+    jmp check_collision
+    
+check_dir2:
+    cmp eax, 2  ; left
+    jne check_dir3
+    dec newX
+    jmp check_collision
+    
+check_dir3:  ; up
+    dec newY
+    
+check_collision:
+    ; Check boundaries
+    cmp newX, 0
+    jl try_turn_right
+    cmp newX, 19
+    jg try_turn_right
+    cmp newY, 0
+    jl try_turn_right
+    cmp newY, 19
+    jg try_turn_right
+    
+    ; Check collision with building or other entities
+    mov eax, newX
+    mov ebx, newY
+    call CheckCollision
+    
+    ; NPC cars can only move on roads (value 0)
+    ; Avoid: buildings(1), obstacles(2), passengers(3), destinations(4), other NPCs(5), bonus(6), taxi(7)
+    cmp al, 0  ; Road
+    je do_move
+    
+    ; If not road, try turning right first (more natural behavior)
+    
+try_turn_right:
+    ; Try turning right (current + 1) mod 4
+    movsx eax, [esi].NPCCar.direction
+    inc eax
+    and eax, 3  ; mod 4
+    mov [esi].NPCCar.direction, al
+    
+    ; Recalculate position
+    mov eax, oldX
+    mov newX, eax
+    mov eax, oldY
+    mov newY, eax
+    
+    movsx eax, [esi].NPCCar.direction
+    cmp eax, 0
+    jne turn_right_dir1
+    inc newX
+    jmp check_turn_right
+turn_right_dir1:
+    cmp eax, 1
