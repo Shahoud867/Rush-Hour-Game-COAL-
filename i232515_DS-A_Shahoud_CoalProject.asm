@@ -2298,3 +2298,103 @@ try_turn_right:
     jmp check_turn_right
 turn_right_dir1:
     cmp eax, 1
+    jne turn_right_dir2
+    inc newY
+    jmp check_turn_right
+turn_right_dir2:
+    cmp eax, 2
+    jne turn_right_dir3
+    dec newX
+    jmp check_turn_right
+turn_right_dir3:
+    dec newY
+    
+check_turn_right:
+    ; Check if right turn is valid
+    cmp newX, 0
+    jl try_turn_left
+    cmp newX, 19
+    jg try_turn_left
+    cmp newY, 0
+    jl try_turn_left
+    cmp newY, 19
+    jg try_turn_left
+    
+    mov eax, newX
+    mov ebx, newY
+    call CheckCollision
+    cmp al, 0
+    je do_move
+    
+try_turn_left:
+    ; Try turning left (current + 3) mod 4 = current - 1
+    movsx eax, [esi].NPCCar.direction
+    add eax, 2  ; +2 from right turn = +3 total from original
+    and eax, 3
+    mov [esi].NPCCar.direction, al
+    
+    ; Recalculate position
+    mov eax, oldX
+    mov newX, eax
+    mov eax, oldY
+    mov newY, eax
+    
+    movsx eax, [esi].NPCCar.direction
+    cmp eax, 0
+    jne turn_left_dir1
+    inc newX
+    jmp check_turn_left
+turn_left_dir1:
+    cmp eax, 1
+    jne turn_left_dir2
+    inc newY
+    jmp check_turn_left
+turn_left_dir2:
+    cmp eax, 2
+    jne turn_left_dir3
+    dec newX
+    jmp check_turn_left
+turn_left_dir3:
+    dec newY
+    
+check_turn_left:
+    ; Check if left turn is valid  
+    cmp newX, 0
+    jl reverse_dir
+    cmp newX, 19
+    jg reverse_dir
+    cmp newY, 0
+    jl reverse_dir
+    cmp newY, 19
+    jg reverse_dir
+    
+    mov eax, newX
+    mov ebx, newY
+    call CheckCollision
+    cmp al, 0
+    je do_move
+    
+reverse_dir:
+    ; Last resort: Reverse direction (turn 180 degrees)
+    movsx eax, [esi].NPCCar.direction
+    add eax, 2
+    cmp eax, 4
+    jl no_wrap
+    sub eax, 4
+no_wrap:
+    mov [esi].NPCCar.direction, al
+    
+    ; Recalculate new position with reversed direction
+    mov eax, oldX
+    mov newX, eax
+    mov eax, oldY
+    mov newY, eax
+    
+    movsx eax, [esi].NPCCar.direction
+    cmp eax, 0
+    jne rev_dir1
+    inc newX
+    jmp check_reversed
+    
+rev_dir1:
+    cmp eax, 1
