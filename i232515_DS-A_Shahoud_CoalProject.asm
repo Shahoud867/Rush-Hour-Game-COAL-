@@ -2398,3 +2398,103 @@ no_wrap:
     
 rev_dir1:
     cmp eax, 1
+    jne rev_dir2
+    inc newY
+    jmp check_reversed
+    
+rev_dir2:
+    cmp eax, 2
+    jne rev_dir3
+    dec newX
+    jmp check_reversed
+    
+rev_dir3:
+    dec newY
+    
+check_reversed:
+    ; Check collision again after reversing
+    ; Check boundaries
+    cmp newX, 0
+    jl stay_put
+    cmp newX, 19
+    jg stay_put
+    cmp newY, 0
+    jl stay_put
+    cmp newY, 19
+    jg stay_put
+    
+    ; Check collision
+    mov eax, newX
+    mov ebx, newY
+    call CheckCollision
+    cmp al, 0  ; Road
+    je do_move  ; Reversed direction is clear, move there
+    
+stay_put:
+    ; Don't move this frame - all directions blocked
+    jmp next_car
+    
+do_move:
+    ; Erase old position on board matrix
+    mov eax, oldX
+    mov ebx, oldY
+    mov ecx, 20
+    push eax
+    mov eax, ebx
+    mul ecx
+    pop ecx
+    add eax, ecx
+    mov edi, OFFSET g_BoardMatrix
+    add edi, eax
+    mov BYTE PTR [edi], 0  ; Road
+    
+    ; Draw road at old position
+    mov eax, oldX
+    mov ebx, oldY
+    mov cl, ROAD_CHAR
+    mov edx, COLOR_ROAD
+    call DrawEntityAt
+    
+    ; Update position - CRITICAL FIX: Use correct values for X and Y
+    mov eax, newX
+    mov [esi].NPCCar.posX, al
+    mov eax, newY
+    mov [esi].NPCCar.posY, al
+    
+    ; Place at new position on board matrix
+    mov eax, newX
+    mov ebx, newY
+    mov ecx, 20
+    push eax
+    mov eax, ebx
+    mul ecx
+    pop ecx
+    add eax, ecx
+    mov edi, OFFSET g_BoardMatrix
+    add edi, eax
+    mov BYTE PTR [edi], 5  ; NPC car
+    
+    ; Draw car at new position
+    mov eax, newX
+    mov ebx, newY
+    mov cl, NPC_CAR_CHAR
+    mov edx, COLOR_NPC_CAR
+    call DrawEntityAt
+    
+    ; Force cursor reset to avoid flickering cursor on car
+    mov dh, 29
+    mov dl, 0
+    call Gotoxy
+    
+next_car:
+    inc i
+    jmp move_loop
+    
+done:
+    ret
+MoveNPCCars ENDP
+
+; =============================================
+; PHASE 1 PROCEDURES
+; =============================================
+
