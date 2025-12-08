@@ -2498,3 +2498,103 @@ MoveNPCCars ENDP
 ; PHASE 1 PROCEDURES
 ; =============================================
 
+DefaultLeaderboardInit PROC
+    mov ecx, 10
+    mov esi, OFFSET g_Leaderboard
+init_loop:
+    ; Set default name "AAA"
+    mov BYTE PTR [esi], 'A'
+    mov BYTE PTR [esi + 1], 'A'
+    mov BYTE PTR [esi + 2], 'A'
+    mov BYTE PTR [esi + 3], 0
+    ; Set score to 0
+    mov DWORD PTR [esi + 32], 0
+    ; Set date to empty
+    mov BYTE PTR [esi + 36], 0
+    add esi, SIZEOF LeaderboardEntry
+    loop init_loop
+    ret
+DefaultLeaderboardInit ENDP
+
+ReadLeaderboard PROC
+    ; Always initialize with default values first
+    call DefaultLeaderboardInit
+    
+    mov edx, OFFSET HIGHSCORES_FILE
+    call OpenInputFile
+    mov g_FileHandle, eax
+    
+    cmp eax, INVALID_HANDLE_VALUE
+    jne read_file
+    ; File doesn't exist, create it with defaults
+    call WriteLeaderboard
+    jmp exit_proc
+
+read_file:
+    mov edx, OFFSET g_Leaderboard
+    mov ecx, SIZEOF LeaderboardEntry * 10
+    call ReadFromFile
+    
+    mov eax, g_FileHandle
+    call CloseFile
+exit_proc:
+    ret
+ReadLeaderboard ENDP
+
+WriteLeaderboard PROC
+    mov edx, OFFSET HIGHSCORES_FILE
+    call CreateOutputFile
+    mov g_FileHandle, eax
+    
+    cmp eax, INVALID_HANDLE_VALUE
+    jne write_file
+    jmp exit_proc
+
+write_file:
+    mov edx, OFFSET g_Leaderboard
+    mov ecx, SIZEOF LeaderboardEntry * 10
+    call WriteToFile
+    
+    mov eax, g_FileHandle
+    call CloseFile
+exit_proc:
+    ret
+WriteLeaderboard ENDP
+
+ShowMainMenu PROC
+menu_loop:
+    call Clrscr
+    mov edx, OFFSET MENU_TITLE
+    call WriteString
+    mov edx, OFFSET PROMPT_MSG
+    call WriteString
+    
+    call ReadInt
+    mov g_MenuChoice, eax
+    
+    cmp eax, 1
+    jl invalid
+    cmp eax, 6
+    jg invalid
+    
+    ; Play Click Sound
+    mov eax, 1000
+    mov ebx, 50
+    call PlaySound
+    
+    jmp valid
+    
+invalid:
+    mov edx, OFFSET INVALID_CHOICE_MSG
+    call WriteString
+    call Crlf
+    mov eax, 1000
+    call Delay
+    jmp menu_loop
+    
+valid:
+    ret
+ShowMainMenu ENDP
+
+ShowGameModeMenu PROC
+    call Clrscr
