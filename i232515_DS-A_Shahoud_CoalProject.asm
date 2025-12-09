@@ -2598,3 +2598,103 @@ ShowMainMenu ENDP
 
 ShowGameModeMenu PROC
     call Clrscr
+    mov edx, OFFSET MODE_TITLE
+    call WriteString
+    
+mode_loop:
+    mov edx, OFFSET MODE_PROMPT
+    call WriteString
+    call ReadInt
+    
+    cmp eax, 1
+    jl invalid_mode
+    cmp eax, 3
+    jg invalid_mode
+    
+    mov g_GameMode, eax ; FIX: Save mode BEFORE clobbering EAX for sound
+    
+    ; Play Click Sound
+    push eax ; Save mode
+    mov eax, 1000
+    mov ebx, 50
+    call PlaySound
+    pop eax ; Restore mode
+    
+    ; Initialize mode specific variables
+    cmp eax, 2
+    je init_time_mode
+    cmp eax, 1
+    je init_career_mode
+    jmp mode_done
+    
+init_time_mode:
+    mov g_TimeRemaining, 60000 ; 60 seconds in ms
+    call GetMseconds
+    mov g_LastTick, eax
+    jmp mode_done
+    
+init_career_mode:
+    mov g_TargetPassengers, 5
+    jmp mode_done
+    
+invalid_mode:
+    mov edx, OFFSET INVALID_CHOICE_MSG
+    call WriteString
+    call Crlf
+    jmp mode_loop
+    
+mode_done:
+    ret
+ShowGameModeMenu ENDP
+
+; Show leaderboard
+ShowLeaderboard PROC
+    call Clrscr
+    mov edx, OFFSET LEADERBOARD_TITLE
+    call WriteString
+    
+    mov ecx, 10
+    mov esi, OFFSET g_Leaderboard
+    mov ebx, 1
+    
+display_loop:
+    ; Show rank number
+    mov eax, ebx
+    call WriteDec
+    mov edx, OFFSET RANK_MSG
+    call WriteString
+    
+    ; Check if entry is empty
+    cmp BYTE PTR [esi], 0
+    je empty_entry
+    
+    ; Show name
+    mov edx, esi
+    call WriteString
+    mov edx, OFFSET SCORE_SEPARATOR
+    call WriteString
+    
+    ; Show score
+    mov eax, DWORD PTR [esi + 32]
+    call WriteDec
+    jmp next_entry
+    
+empty_entry:
+    mov edx, OFFSET EMPTY_SLOT_MSG
+    call WriteString
+    
+next_entry:
+    call Crlf
+    add esi, SIZEOF LeaderboardEntry
+    inc ebx
+    loop display_loop
+    
+    call Crlf
+    mov edx, OFFSET CONTINUE_MSG
+    call WriteString
+    call ReadChar
+    ret
+ShowLeaderboard ENDP
+
+; Show instructions
+ShowInstructions PROC
