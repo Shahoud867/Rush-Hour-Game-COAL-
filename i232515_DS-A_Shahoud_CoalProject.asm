@@ -2698,3 +2698,103 @@ ShowLeaderboard ENDP
 
 ; Show instructions
 ShowInstructions PROC
+    call Clrscr
+    mov edx, OFFSET INSTRUCTIONS_TITLE
+    call WriteString
+    mov edx, OFFSET INSTRUCTIONS_TEXT
+    call WriteString
+    mov edx, OFFSET CONTINUE_MSG
+    call WriteString
+    call ReadChar
+    ret
+ShowInstructions ENDP
+
+; Get player name and taxi color
+GetNameAndColor PROC
+    ; Get taxi color FIRST (Requirement 5)
+color_loop:
+    mov edx, OFFSET COLOR_PROMPT
+    call WriteString
+    call ReadInt
+    
+    cmp eax, 1
+    jl invalid_color
+    cmp eax, 3
+    jg invalid_color
+    
+    ; Check if Random (3)
+    cmp eax, 3
+    jne set_color
+    
+    ; Randomly pick 1 or 2
+    mov eax, 2
+    call RandomRange ; Returns 0 or 1
+    add eax, 1       ; Returns 1 or 2
+    
+set_color:
+    mov g_TaxiColor, eax
+    
+    ; Set taxi speed based on color and difficulty
+    cmp eax, 1  ; Red taxi
+    je set_red_speed
+    ; Yellow taxi base speed
+    mov eax, g_Difficulty
+    add eax, 1  ; 2-4 range
+    mov g_TaxiSpeed, eax
+    jmp color_valid
+set_red_speed:
+    ; Red taxi base speed (slower)
+    mov eax, g_Difficulty
+    add eax, 2  ; 3-5 range
+    mov g_TaxiSpeed, eax
+    
+color_valid:
+    ; Play Click Sound
+    mov eax, 1000
+    mov ebx, 50
+    call PlaySound
+
+    ; Get player name SECOND
+    mov edx, OFFSET NAME_PROMPT
+    call WriteString
+    mov edx, OFFSET g_PlayerName
+    mov ecx, 31
+    call ReadString
+    
+    ; Play Click Sound
+    mov eax, 1000
+    mov ebx, 50
+    call PlaySound
+    
+    ret
+    
+invalid_color:
+    mov edx, OFFSET INVALID_COLOR_MSG
+    call WriteString
+    call Crlf
+    jmp color_loop
+    
+GetNameAndColor ENDP
+
+; Save game state
+SaveGame PROC
+    mov edx, OFFSET SAVEGAME_FILE
+    call CreateOutputFile
+    mov g_FileHandle, eax
+    
+    cmp eax, INVALID_HANDLE_VALUE
+    jne save_data
+    ; Clear message area first
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_save_msg:
+    call WriteChar
+    loop clear_save_msg
+    ; Show save failed message
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET SAVE_FAILED_MSG
