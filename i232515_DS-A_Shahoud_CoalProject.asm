@@ -2898,3 +2898,103 @@ LoadGame PROC
     
 load_data:
     ; Load game state
+    mov edx, OFFSET g_BoardMatrix
+    mov ecx, 400
+    call ReadFromFile
+    
+    mov edx, OFFSET g_TaxiPosX
+    mov ecx, 8
+    call ReadFromFile
+    
+    mov edx, OFFSET g_Score
+    mov ecx, 4
+    call ReadFromFile
+    
+    mov edx, OFFSET g_PassengerArray
+    mov ecx, SIZEOF Passenger * 5
+    call ReadFromFile
+    
+    mov edx, OFFSET g_NPCCarArray
+    mov ecx, SIZEOF NPCCar * 5
+    call ReadFromFile
+    
+    ; Load additional state (Requirement 17)
+    mov edx, OFFSET g_GameMode
+    mov ecx, 4
+    call ReadFromFile
+    
+    mov edx, OFFSET g_TimeRemaining
+    mov ecx, 4
+    call ReadFromFile
+    
+    mov edx, OFFSET g_TargetPassengers
+    mov ecx, 4
+    call ReadFromFile
+    
+    mov edx, OFFSET g_PassengersDelivered
+    mov ecx, 4
+    call ReadFromFile
+    
+    mov edx, OFFSET g_Difficulty
+    mov ecx, 4
+    call ReadFromFile
+    
+    mov edx, OFFSET g_TaxiColor
+    mov ecx, 4
+    call ReadFromFile
+    
+    mov edx, OFFSET g_TaxiSpeed
+    mov ecx, 4
+    call ReadFromFile
+    
+    mov edx, OFFSET g_PlayerName
+    mov ecx, 32
+    call ReadFromFile
+    
+    call Clrscr
+    mov edx, OFFSET LOAD_SUCCESS_MSG
+    call WriteString
+    call Crlf
+    call WaitMsg
+    
+    mov eax, g_FileHandle
+    call CloseFile
+    mov eax, 1
+    jmp exit_load_success
+    
+exit_load:
+    mov eax, 0
+exit_load_success:
+    ret
+LoadGame ENDP
+
+; Show difficulty selection
+ShowDifficulty PROC
+    call Clrscr
+    mov edx, OFFSET DIFFICULTY_TITLE
+    call WriteString
+    
+    ; Show current difficulty
+    mov eax, g_Difficulty
+    cmp eax, 1
+    je show_easy
+    cmp eax, 2
+    je show_medium
+    mov edx, OFFSET HARD_MSG
+    jmp show_current
+show_easy:
+    mov edx, OFFSET EASY_MSG
+    jmp show_current
+show_medium:
+    mov edx, OFFSET MEDIUM_MSG
+show_current:
+    call WriteString
+    call Crlf
+    call Crlf
+    
+diff_loop:
+    mov edx, OFFSET DIFFICULTY_PROMPT
+    call WriteString
+    call ReadInt
+    
+    cmp eax, 1
