@@ -2798,3 +2798,103 @@ clear_save_msg:
     mov dl, 20
     call Gotoxy
     mov edx, OFFSET SAVE_FAILED_MSG
+    call WriteString
+    jmp exit_save
+    
+save_data:
+    ; Save game state
+    mov edx, OFFSET g_BoardMatrix
+    mov ecx, 400
+    call WriteToFile
+    
+    mov edx, OFFSET g_TaxiPosX
+    mov ecx, 8  ; 2 DWORDs
+    call WriteToFile
+    
+    mov edx, OFFSET g_Score
+    mov ecx, 4
+    call WriteToFile
+    
+    mov edx, OFFSET g_PassengerArray
+    mov ecx, SIZEOF Passenger * 5
+    call WriteToFile
+    
+    mov edx, OFFSET g_NPCCarArray
+    mov ecx, SIZEOF NPCCar * 5
+    call WriteToFile
+    
+    ; Save additional state (Requirement 17)
+    mov edx, OFFSET g_GameMode
+    mov ecx, 4
+    call WriteToFile
+    
+    mov edx, OFFSET g_TimeRemaining
+    mov ecx, 4
+    call WriteToFile
+    
+    mov edx, OFFSET g_TargetPassengers
+    mov ecx, 4
+    call WriteToFile
+    
+    mov edx, OFFSET g_PassengersDelivered
+    mov ecx, 4
+    call WriteToFile
+    
+    mov edx, OFFSET g_Difficulty
+    mov ecx, 4
+    call WriteToFile
+    
+    mov edx, OFFSET g_TaxiColor
+    mov ecx, 4
+    call WriteToFile
+    
+    mov edx, OFFSET g_TaxiSpeed
+    mov ecx, 4
+    call WriteToFile
+    
+    mov edx, OFFSET g_PlayerName
+    mov ecx, 32
+    call WriteToFile
+    
+    ; Clear message area first
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov ecx, 40
+    mov al, ' '
+clear_save_success:
+    call WriteChar
+    loop clear_save_success
+    ; Show save success message
+    mov dh, 2
+    mov dl, 20
+    call Gotoxy
+    mov edx, OFFSET SAVE_SUCCESS_MSG
+    call WriteString
+    
+    mov eax, g_FileHandle
+    call CloseFile
+    
+exit_save:
+    mov eax, 1000
+    call Delay
+    ret
+SaveGame ENDP
+
+; Load game state
+LoadGame PROC
+    mov edx, OFFSET SAVEGAME_FILE
+    call OpenInputFile
+    mov g_FileHandle, eax
+    
+    cmp eax, INVALID_HANDLE_VALUE
+    jne load_data
+    call Clrscr
+    mov edx, OFFSET LOAD_FAILED_MSG
+    call WriteString
+    call Crlf
+    call WaitMsg
+    jmp exit_load
+    
+load_data:
+    ; Load game state
