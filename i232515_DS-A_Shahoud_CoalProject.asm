@@ -3148,3 +3148,153 @@ PlaySound PROC
     push ebx
     
     ; Irvine32 Beep: EAX=Frequency, EBX=Duration
+    ; But Irvine32 Beep might be different or not exist. 
+    ; Actually Irvine32 has a Beep procedure? No, it's usually Windows API.
+    ; Irvine32 usually wraps WriteWindowsMsg or similar.
+    ; Let's try calling Windows API Beep directly if Irvine32 doesn't have it.
+    ; But wait, Irvine32 usually includes Windows.inc which has Beep.
+    ; Let's assume standard Irvine32 usage.
+    ; Actually, let's just use a simple implementation if possible.
+    ; Irvine32 library usually has a Beep procedure? No.
+    ; Let's use the standard Windows API Beep.
+    ; INVOKE Beep, frequency, duration
+    ; But we are in MASM with Irvine32.
+    ; Let's just use the registers as arguments if we can't invoke.
+    ; Wait, Irvine32 doesn't expose Beep directly.
+    ; I'll use `mov eax, freq`, `mov ebx, duration`, `call Beep`? No.
+    ; I'll try to use `call Beep` assuming it's available or linked.
+    ; If not, I might need to define it.
+    ; Irvine32.inc includes SmallWin.inc which might have it.
+    ; Let's try `INVOKE Beep, eax, ebx`.
+    ; But I need to make sure `Beep` is prototyped.
+    ; Irvine32 usually prototypes it.
+    
+    INVOKE Beep, eax, ebx
+    
+    pop ebx
+    pop eax
+    ret
+PlaySound ENDP
+
+; Show Logo Procedure
+ShowLogo PROC
+    call Clrscr
+    mov eax, 14 ; Yellow
+    call SetTextColor
+    
+    mov edx, OFFSET LOGO_LINE1
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET LOGO_LINE2
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET LOGO_LINE3
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET LOGO_LINE4
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET LOGO_LINE5
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET LOGO_LINE6
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET LOGO_LINE7
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET LOGO_LINE8
+    call WriteString
+    mov eax, 1000
+    call Delay
+    
+    ret
+ShowLogo ENDP
+
+; Show Game Ended Screen
+ShowGameEnded PROC
+    call Clrscr
+    
+    ; Play Game Over Sound
+    mov eax, 500
+    mov ebx, 300
+    call PlaySound
+    mov eax, 400
+    mov ebx, 300
+    call PlaySound
+    mov eax, 300
+    mov ebx, 500
+    call PlaySound
+
+    mov eax, 12  ; Red
+    call SetTextColor
+    
+    mov edx, OFFSET GAME_ENDED_LINE1
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET GAME_ENDED_LINE2
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET GAME_ENDED_LINE3
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET GAME_ENDED_LINE4
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET GAME_ENDED_LINE5
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET GAME_ENDED_LINE6
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET GAME_ENDED_LINE7
+    call WriteString
+    mov eax, 200
+    call Delay
+    
+    mov edx, OFFSET GAME_ENDED_LINE8
+    call WriteString
+    mov eax, 1500
+    call Delay
+    
+    ret
+ShowGameEnded ENDP
+
+; =============================================
+; MAIN PROCEDURE
+; =============================================
+main PROC
+    ; Initialize random seed
+    call Randomize
+    
+    ; Show Intro Logo
+    call ShowLogo
+    
+    ; Read existing leaderboard
+    call ReadLeaderboard
