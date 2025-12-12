@@ -3298,3 +3298,102 @@ main PROC
     
     ; Read existing leaderboard
     call ReadLeaderboard
+    
+    ; Create default save file if it doesn't exist
+    call CreateDefaultSave
+    
+main_loop:
+    ; Show main menu and get choice
+    call ShowMainMenu
+    
+    ; Process menu choice
+    mov eax, g_MenuChoice
+    cmp eax, 1
+    je start_game
+    cmp eax, 2
+    je continue_game
+    cmp eax, 3
+    je change_difficulty
+    cmp eax, 4
+    je view_leaderboard
+    cmp eax, 5
+    je read_instructions
+    cmp eax, 6
+    je exit_program
+    
+start_game:
+    call GetNameAndColor
+    
+    ; Set taxi speed based on color
+    ; Yellow taxi is faster (lower = faster)
+    mov eax, g_TaxiColor
+    cmp eax, 1  ; Red taxi
+    je set_red_speed
+    ; Yellow taxi - faster
+    mov g_TaxiSpeed, 2
+    jmp continue_game_setup
+set_red_speed:
+    ; Red taxi - slower
+    mov g_TaxiSpeed, 4
+    
+continue_game_setup:
+    call ShowGameModeMenu
+    call GenerateBoard
+    
+    ; Reset game state
+    mov g_FrameCounter, 0
+    mov g_GamePaused, 0
+    mov g_DeltaX, 0
+    mov g_DeltaY, 0
+    mov g_Score, 0
+    mov g_PassengerInTaxi, 255  ; No passenger
+    mov g_PassengersDelivered, 0
+    
+    ; Spawn entities
+    call InitPassengers ; FIX: Initialize passengers before spawning
+    call SpawnEntities
+    
+    call DrawBoard
+    
+    ; Ensure taxi is visible
+    call DrawTaxi
+    
+    ; Start game loop
+    call GameLoop
+    
+    jmp main_loop
+    
+continue_game:
+    call LoadGame
+    cmp eax, 1
+    jne main_loop
+    ; If load successful, reset game state and start
+    mov g_FrameCounter, 0
+    mov g_GamePaused, 0
+    mov g_DeltaX, 0
+    mov g_DeltaY, 0
+    mov g_PassengerInTaxi, 255  ; No passenger initially
+    
+    call DrawBoard
+    call GameLoop
+    jmp main_loop
+    
+change_difficulty:
+    call ShowDifficulty
+    jmp main_loop
+    
+view_leaderboard:
+    call ShowLeaderboard
+    jmp main_loop
+    
+read_instructions:
+    call ShowInstructions
+    jmp main_loop
+    
+exit_program:
+    ; Save leaderboard before exit
+    call WriteLeaderboard
+    
+    exit
+main ENDP
+END main
