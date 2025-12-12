@@ -2998,3 +2998,153 @@ diff_loop:
     call ReadInt
     
     cmp eax, 1
+    jl invalid_diff
+    cmp eax, 3
+    jg invalid_diff
+    
+    mov g_Difficulty, eax
+    
+    ; Play Click Sound
+    mov eax, 1000
+    mov ebx, 50
+    call PlaySound
+    
+    ret
+    
+invalid_diff:
+    mov edx, OFFSET INVALID_CHOICE_MSG
+    call WriteString
+    call Crlf
+    jmp diff_loop
+ShowDifficulty ENDP
+
+; Update leaderboard with current score
+UpdateLeaderboard PROC
+    LOCAL i:DWORD, insertPos:DWORD
+    
+    ; Find insertion position
+    mov insertPos, 10  ; Default to end (no insertion)
+    mov i, 0
+    mov esi, OFFSET g_Leaderboard
+    
+find_pos:
+    cmp i, 10
+    jge insert_score
+    
+    ; Compare current score with leaderboard entry
+    mov eax, g_Score
+    cmp eax, DWORD PTR [esi + 32]  ; Compare with score field
+    jg found_position
+    
+    add esi, SIZEOF LeaderboardEntry
+    inc i
+    jmp find_pos
+    
+found_position:
+    mov eax, i
+    mov insertPos, eax
+    
+insert_score:
+    ; If insertPos is 10, score doesn't qualify
+    cmp insertPos, 10
+    jge no_update
+    
+    ; Shift entries down
+    mov ecx, 9
+    sub ecx, insertPos  ; Number of entries to shift
+    cmp ecx, 0
+    jle insert_entry
+    
+    ; Calculate source and destination for shifting
+    mov eax, 9
+    mov ebx, SIZEOF LeaderboardEntry
+    mul ebx
+    lea esi, g_Leaderboard
+    add esi, eax  ; Point to last entry
+    
+shift_loop:
+    ; Copy entry from previous position
+    push ecx
+    push esi
+    
+    ; Source: current position - SIZEOF LeaderboardEntry
+    mov edi, esi
+    sub edi, SIZEOF LeaderboardEntry
+    
+    ; Copy entire entry
+    mov ecx, SIZEOF LeaderboardEntry
+    rep movsb
+    
+    pop esi
+    pop ecx
+    
+    sub esi, SIZEOF LeaderboardEntry
+    loop shift_loop
+    
+insert_entry:
+    ; Insert new entry at insertPos
+    mov eax, insertPos
+    mov ebx, SIZEOF LeaderboardEntry
+    mul ebx
+    lea esi, g_Leaderboard
+    add esi, eax
+    
+    ; Copy player name
+    mov edi, esi
+    mov esi, OFFSET g_PlayerName
+    mov ecx, 32
+    rep movsb
+    
+    ; Set score
+    mov eax, g_Score
+    mov DWORD PTR [edi], eax  ; edi points to score field after name copy
+    
+    ; Clear date field (simple)
+    add edi, 4
+    mov ecx, 8
+    mov al, 0
+    rep stosb
+    
+    ; Save updated leaderboard
+    call WriteLeaderboard
+    
+no_update:
+    ret
+UpdateLeaderboard ENDP
+
+; Create default save file if none exists
+CreateDefaultSave PROC
+    ; Check if save file exists
+    mov edx, OFFSET SAVEGAME_FILE
+    call OpenInputFile
+    cmp eax, INVALID_HANDLE_VALUE
+    je create_default
+    ; File exists, close and return
+    call CloseFile
+    ret
+    
+create_default:
+    ; Initialize default game state
+    call GenerateBoard
+    mov g_TaxiPosX, 0
+    mov g_TaxiPosY, 0
+    mov g_Score, 0
+    mov g_PassengerInTaxi, 255
+    mov g_Score, 0
+    mov g_PassengerInTaxi, 255
+    mov g_PassengersDelivered, 0
+    call InitPassengers ; FIX: Initialize passengers before spawning
+    call SpawnEntities
+    
+    ; Save this as default
+    call SaveGame
+    ret
+CreateDefaultSave ENDP
+
+; Play Sound (Frequency in EAX, Duration in EBX)
+PlaySound PROC
+    ; Save registers
+    push eax
+    push ebx
+    
+    ; Irvine32 Beep: EAX=Frequency, EBX=Duration
